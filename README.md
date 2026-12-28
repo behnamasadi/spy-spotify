@@ -70,6 +70,17 @@ Spotify re-applies its own value when playback resumes.
 Your master volume, muting your speakers, and every other application's volume
 have no effect on the recording whatsoever.
 
+### Loudness
+
+With Spotify's *Normalize volume* setting on (the default), songs arrive at
+about -14 LUFS, which sounds quiet next to most music files. Recordings are
+therefore boosted by 5 dB with a peak limiter. MP3, FLAC and Opus peaks stayed
+below 0 dBFS in testing; `m4a` reached +0.7 dBFS on one song. Songs end up
+roughly 1 to 5 dB louder, depending on how much headroom their peaks leave.
+
+The boost assumes that setting is on. If you turn it off, pass `--gain 0`, or
+already-loud songs will be squashed by the limiter.
+
 ## Recipes
 
 ### Record a set number of tracks and stop
@@ -145,6 +156,7 @@ deliberate, not a fault.
 | `--start-at TITLE` | ignore everything until a track whose title contains TITLE plays, then record from there |
 | `--template` | path template; fields: `artist` `albumartist` `album` `title` `tracknum` `disc` |
 | `--speakers` | hear Spotify on your normal output instead of the virtual cable |
+| `--gain DB` | peak-limited loudness boost (default 5; `0` leaves the level untouched) |
 | `--no-force-volume` | don't raise Spotify's volume to 100% |
 | `--min-duration` | discard recordings shorter than N seconds (default 30) |
 | `--max-lateness` | skip a track joined more than N seconds in (default 5) |

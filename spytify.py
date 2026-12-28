@@ -59,6 +59,11 @@ FORMATS = {
     "opus": (["-c:a", "libopus"], "opus", False),
     "wav":  (["-c:a", "pcm_s16le"], "wav", False),
 }
+# Spotify's "Normalize volume" (on by default) delivers about -14 LUFS, which is
+# quiet next to most music files. The gain lifts that; the limiter holds peaks at
+# 0.75 (-2.5 dBFS), leaving room for lossy encoders to overshoot without clipping.
+DEFAULT_GAIN_DB = 5.0
+LIMITER_CEILING = 0.75
 LOSSLESS_CODECS = {"flac", "pcm_s16le"}
 
 
@@ -580,7 +585,7 @@ class Writer:
     """An ffmpeg process encoding one track to a temp file."""
 
     def __init__(self, track, path, args, bitrate, art_path, base=".",
-                 year=None, genre=None):
+                 year=None, genre=None, gain=0.0):
         self.track = track
         self.path = path
         self.base = base
@@ -595,6 +600,10 @@ class Writer:
         if use_art:
             cmd += ["-i", art_path]
         cmd += list(codec)
+        if gain:
+            # level=disabled: otherwise alimiter rescales the output back to 0 dBFS
+            cmd += ["-af", f"volume={gain}dB,"
+                           f"alimiter=limit={LIMITER_CEILING}:level=disabled"]
         if bitrate and codec[codec.index("-c:a") + 1] not in LOSSLESS_CODECS:
             cmd += ["-b:a", f"{bitrate}k"]
         if muxer == "mp3":
@@ -896,7 +905,8 @@ class Recorder:
         extra = " ".join(x for x in (year, genre) if x)
         log(f"> {track}" + (f"  [{extra}]" if extra else ""))
         return Writer(track, path, self.fmt, self.a.bitrate, art,
-                      base=self.a.output, year=year, genre=genre)
+                      base=self.a.output, year=year, genre=genre,
+                      gain=self.a.gain)
 
     def close_writer(self):
         if not self.writer:
@@ -1288,6 +1298,9 @@ def main():
                    help="skip a track if we join it more than this many seconds in (default: 5)")
     p.add_argument("--keep-partial", action="store_true",
                    help="record tracks even when joined part-way through")
+    p.add_argument("--gain", type=float, default=DEFAULT_GAIN_DB, metavar="DB",
+                   help="peak-limited loudness boost in dB "
+                        "(default: %(default)s; 0 records Spotify's level untouched)")
     p.add_argument("--no-force-volume", action="store_true",
                    help="don't raise Spotify's own volume to 100%% (it scales the recording)")
     p.add_argument("--speakers", action="store_true",
