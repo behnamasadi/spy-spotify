@@ -1270,7 +1270,7 @@ def check_environment(player):
         except (subprocess.SubprocessError, OSError):
             return False
 
-    results = [(f"program {t}", shutil.which(t) is not None, "install it (see AGENTS.md)")
+    results = [(f"program {t}", shutil.which(t) is not None, "install it (see README.md)")
                for t in ("pw-record", "pw-dump", "pw-cli", "pw-metadata",
                          "wpctl", "busctl", "ffmpeg", "ffprobe")]
     running = Mpris(player).alive()
@@ -1299,7 +1299,7 @@ def main():
         prog="spytify-linux",
         description="Record Spotify into tagged audio files on Linux (PipeWire + MPRIS).",
         epilog="First time on a machine: run --check, then -n 1 to record one "
-               "test track. Recording is real-time. Setup notes: AGENTS.md")
+               "test track. Recording is real-time. Setup notes: README.md")
     p.add_argument("--check", action="store_true",
                    help="check that this machine can record, then exit")
     p.add_argument("-o", "--output", default=os.path.expanduser("~/Music/Spytify"),
