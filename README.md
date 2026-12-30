@@ -22,6 +22,7 @@ No pip install. Files go to `~/Music/Spytify/Album Artist/Album/`.
 
 ## Good to know
 
+- Record on an idle machine: heavy CPU load leaves silent gaps in songs.
 - Recording is real time. Spotify plays silently into a virtual sound card.
 - Songs already saved are skipped. Unfinished songs and adverts are not saved.
 - Loudness is boosted 5 dB with a peak limiter. This assumes Spotify's

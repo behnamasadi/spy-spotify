@@ -1286,6 +1286,8 @@ def check_environment(player):
         ("display for Spotify",
          running or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")),
          "set DISPLAY or WAYLAND_DISPLAY"),
+        ("machine not overloaded", os.getloadavg()[0] < (os.cpu_count() or 1),
+         "audio drops out when CPUs are saturated; record when it is idle"),
     ]
     for name, passed, fix in results:
         print(f"ok    {name}" if passed else f"FAIL  {name} - {fix}")
