@@ -1262,10 +1262,46 @@ def backfill(root, contact):
     return 0
 
 
+def check_environment(player):
+    """Report whether this machine can record. Changes nothing."""
+    def ok(cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, timeout=10).returncode == 0
+        except (subprocess.SubprocessError, OSError):
+            return False
+
+    results = [(f"program {t}", shutil.which(t) is not None, "install it (see AGENTS.md)")
+               for t in ("pw-record", "pw-dump", "pw-cli", "pw-metadata",
+                         "wpctl", "busctl", "ffmpeg", "ffprobe")]
+    running = Mpris(player).alive()
+    results += [
+        ("PipeWire is running", ok(["pw-dump"]), "start pipewire for this user"),
+        ("WirePlumber is running", ok(["wpctl", "status"]), "start wireplumber"),
+        ("D-Bus user session", ok(["busctl", "--user", "list"]),
+         "run inside a user session (DBUS_SESSION_BUS_ADDRESS)"),
+        ("Spotify available", running or Recorder.spotify_command() is not None,
+         "install the Spotify desktop app"),
+        ("Spotify logged in", Recorder.liked_songs_uri() is not None,
+         "a person must log in once in the Spotify window"),
+        ("display for Spotify",
+         running or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")),
+         "set DISPLAY or WAYLAND_DISPLAY"),
+    ]
+    for name, passed, fix in results:
+        print(f"ok    {name}" if passed else f"FAIL  {name} - {fix}")
+    failed = sum(not passed for _, passed, _ in results)
+    print("ready to record" if not failed else f"{failed} check(s) failed")
+    return 1 if failed else 0
+
+
 def main():
     p = argparse.ArgumentParser(
         prog="spytify-linux",
-        description="Record Spotify into tagged audio files on Linux (PipeWire + MPRIS).")
+        description="Record Spotify into tagged audio files on Linux (PipeWire + MPRIS).",
+        epilog="First time on a machine: run --check, then -n 1 to record one "
+               "test track. Recording is real-time. Setup notes: AGENTS.md")
+    p.add_argument("--check", action="store_true",
+                   help="check that this machine can record, then exit")
     p.add_argument("-o", "--output", default=os.path.expanduser("~/Music/Spytify"),
                    help="output directory (default: ~/Music/Spytify)")
     p.add_argument("-f", "--format", default="mp3", choices=sorted(FORMATS),
@@ -1323,6 +1359,9 @@ def main():
     p.add_argument("--keep-ads", dest="skip_ads", action="store_false",
                    help="record advertisements too")
     a = p.parse_args()
+
+    if a.check:
+        return check_environment(a.player)
 
     if a.backfill:
         if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:

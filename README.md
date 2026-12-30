@@ -165,6 +165,7 @@ deliberate, not a fault.
 | `--keep-ads` | record adverts too |
 | `--no-art` | do not embed cover art |
 | `--no-trim-silence` | keep the silent gap Spotify leaves at the end of a track |
+| `--check` | check that this machine can record, then exit |
 | `--backfill DIR` | don't record; fill in missing year/genre on existing files |
 | `--no-enrich` | skip the MusicBrainz year/genre lookup |
 | `--contact` | contact address for the MusicBrainz User-Agent (optional) |
